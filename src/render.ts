@@ -124,7 +124,7 @@ function renderRow(repo: Repo, position: number, isTopGain: boolean, maxGain: nu
 	return `
 		<li class="row${position === 1 ? " one" : ""}${isTopGain && !byStars ? " top" : ""}">
 			<span class="pos">${position}</span>
-			<span class="avatar" aria-hidden="true"${avatar ? ` style="--photo:url(${esc(avatar)})"` : ""}>${esc(repo.owner.charAt(0))}</span>
+			<span class="avatar" aria-hidden="true"${avatar ? ` style="--photo:url(${esc(avatar)})"` : ""}>${avatar ? "" : esc(repo.owner.charAt(0))}</span>
 			<div class="body">
 				<a class="name" href="${esc(repo.url)}"><span class="who"><span class="owner">${esc(repo.owner)}</span><span class="sep"> / </span></span><span class="repo">${esc(repo.name)}</span></a>
 				${renderDescription(description, cuts)}
@@ -354,9 +354,9 @@ body:has(.stale) .when-ago::before { background: #ef952a; }
 
 .row:nth-child(-n+9) .pos::before { content: "0" / ""; }
 .avatar, .body { grid-area: repo; }
-.avatar { width: 48px; height: 48px; display: grid; place-items: center; position: relative; background: var(--head); font-weight: 700; text-transform: uppercase; border-radius: 10px; box-shadow: 0 0 0 1px var(--rule); }
+.avatar { width: 48px; height: 48px; display: grid; place-items: center; background: var(--head); font-weight: 700; text-transform: uppercase; border-radius: 10px; box-shadow: 0 0 0 1px var(--rule); }
 @media (min-width: 761px) {
-	.avatar::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--photo, none) center/cover; }
+	.avatar { background: var(--head) var(--photo, none) center/cover; }
 }
 .body { margin-left: 65px; overflow-wrap: anywhere; }
 .name { font-size: 19px; line-height: 1.2; letter-spacing: -.02em; font-weight: 500; scroll-margin-top: 65px; }
@@ -392,12 +392,14 @@ footer a { color: var(--ink); font-weight: 600; }
 	.heads, .row { grid-template-columns: 44px minmax(0,1fr) 115px 17%; padding-inline: 10px; }
 	.d-long { display: none; }
 	.d-mid { display: inline; }
-	.topics { position: static; width: auto; height: auto; clip-path: none; font-size: 12px; color: var(--muted); margin-top: 4px; }
-	.t + .t::before { content: "· "; }
 	.summary { font-size: 16px; gap: 12px; }
 	.sort a { padding-inline: 14px; }
 	.avatar { width: 36px; height: 36px; }
 	.body { margin-left: 49px; }
+}
+@media (min-width: 761px) and (max-width: 1000px) {
+	.topics { position: static; width: auto; height: auto; overflow: visible; clip-path: none; font-size: 12px; color: var(--muted); margin-top: 4px; }
+	.t + .t::before { content: "· " / ""; }
 }
 @media (max-width: 760px) {
 	body { padding: 24px 16px; }

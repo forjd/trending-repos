@@ -68,16 +68,16 @@ Show repository count, total daily gain and the count of new entries above the c
 
 Use one ordered list within a 1240px page. Align the sticky column headings with rank, repository, days trending and stars today. Separate rows with fine rules. Tint the first row, hovered rows and rows with keyboard focus.
 
-- Use monospaced two-digit ranks and tabular numbers. Each owner avatar sits beside the text. Show the owner’s initial if the avatar is unavailable.
+- Use monospaced two-digit ranks and tabular numbers. Each owner avatar sits beside the text. Show the owner’s initial when the snapshot lacks a supported avatar URL.
 - Emphasize the repository name within one owner/name link. Follow the description with available language, stars, forks and external homepage. Keep exact counts and topics available to screen readers.
 - Count distinct UTC days since 5 October 2026. Increase weight at four and seven days. Use a mint New badge for first appearances and a dash for missing history.
 - Scale blue bars against the largest gain. Give positive gains an 8% minimum and zero gains no fill. In GitHub order, mark the highest gain with a solid blue chip. Break ties by rank.
 
 ## Responsive behavior
 
-Through 1000px, reduce avatars from 48px to 36px and use medium descriptions. Through 760px, omit avatars, put the day count below the gain and stack the summary above the order links. Allow long names to wrap. At 380px and below, reduce title and control sizes.
+Show topics visually from 761px through 1000px. Through 1000px, reduce avatars from 48px to 36px and use medium descriptions. Through 760px, omit avatars, put the day count below the gain and stack the summary above the order links. Allow long names to wrap. At 380px and below, reduce title and control sizes.
 
-Follow the system color scheme. Dark mode uses a #10131a background, #f4f6fc text and #87acff gains. Solid controls retain white text on #1046ed. Keep a visible outline on focused links. The page needs no client script or animation.
+Follow the system color scheme. Dark mode uses a #10131a background, #f4f6fc text and #87acff gains. Solid controls retain white text on #1046ed. Keep a visible outline on focused links. Explain the bars below the list. In forced colors, keep bars visible and underline the active order. The page needs no client script or animation.
 
 ## Link preview
 

@@ -110,6 +110,7 @@ describe("days on", () => {
 	it("accepts only GitHub avatar paths and safe query parameters", () => {
 		const url = "https://avatars.githubusercontent.com/u/123?v=4&s=64";
 		expect(page(repo({ avatarUrl: url }))).toContain("--photo:url(https://avatars.githubusercontent.com/u/123?");
+		expect(page(repo({ avatarUrl: url }))).toMatch(/class="avatar"[^>]+><\/span>/);
 		for (const avatarUrl of ["", "https://example.org/u/123", url + ");color:red"]) {
 			expect(page(repo({ avatarUrl }))).not.toContain("--photo:url(");
 		}

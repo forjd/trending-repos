@@ -148,6 +148,7 @@
     "breakpoints": [
       {
         "name": "tablet",
+        "note": "Show topics visually from 761px through 1000px.",
         "value": "max-width: 1000px"
       },
       {
@@ -181,7 +182,7 @@
       "refersTo": "rank-switch-active",
       "description": "Two links with one current page",
       "html": "<nav class=\"sort\"><a aria-current=\"page\" href=\"/\">Stars today</a><a href=\"/?sort=github\">GitHub’s order</a></nav>",
-      "css": ".sort { display: flex; background: var(--head); border-radius: 9px; font-weight: 600; }\n.sort a { flex: 1 0 auto; text-align: center; border-radius: inherit; padding: 11px 21px; }\n.sort [aria-current], .top .gain-n { background: #1046ed; color: white; }"
+      "css": ".sort { display: flex; background: var(--head); border-radius: 9px; font-weight: 600; }\n.sort a { flex: 1 0 auto; text-align: center; border-radius: inherit; padding: 11px 21px; }\n.sort a:focus-visible { position: relative; z-index: 1; outline-color: var(--ink); }\n.sort [aria-current], .top .gain-n { background: #1046ed; color: white; }"
     }
   ],
   "narrative": {

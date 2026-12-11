@@ -15,7 +15,7 @@ A Cloudflare Worker that scrapes [GitHub trending](https://github.com/trending) 
 
 ## What it does
 
-The desktop layout loads owner avatars from avatars.githubusercontent.com. GitHub receives the visitor’s IP address and site origin.
+At 761px and above, the browser loads owner avatars from avatars.githubusercontent.com. GitHub receives the visitor’s IP address and site origin.
 
 - Scrapes the trending page on a cron trigger every 4 hours.
 - Looks up each repo on the GitHub REST API for exact star and fork counts, topics, homepage, and a numeric id that survives renames.
