@@ -61,6 +61,7 @@ describe("renderPage", () => {
 	it("gives screen readers the exact counts and the owner in the repo link", () => {
 		const html = page(repo({ owner: "acme", name: "awesome" }));
 		expect(html).toContain(`<span class="sr-only">12,345 stars in total</span>`);
+		expect(html).toContain(`<span class="sr-only">6 forks</span>`);
 		expect(html).toContain(
 			`<a class="name" href="https://github.com/o/r"><span class="who"><span class="owner">acme</span><span class="sep"> / </span></span><span class="repo">awesome</span></a>`,
 		);
@@ -108,10 +109,16 @@ describe("days on", () => {
 
 	it("accepts only GitHub avatar paths and safe query parameters", () => {
 		const url = "https://avatars.githubusercontent.com/u/123?v=4&s=64";
-		expect(page(repo({ avatarUrl: url }))).toContain("background-image:url(https://avatars.githubusercontent.com/u/123?");
+		expect(page(repo({ avatarUrl: url }))).toContain("--photo:url(https://avatars.githubusercontent.com/u/123?");
 		for (const avatarUrl of ["", "https://example.org/u/123", url + ");color:red"]) {
-			expect(page(repo({ avatarUrl }))).not.toContain("background-image:url(");
+			expect(page(repo({ avatarUrl }))).not.toContain("--photo:url(");
 		}
+	});
+
+	it("keeps an owner initial when the scraper has no enriched avatar", () => {
+		const html = page(repo({ owner: "acme", avatarUrl: "https://github.com/acme.png?size=96", daysTrending: 3 }));
+		expect(html).toContain('<span class="avatar" aria-hidden="true">a</span>');
+		expect(html.indexOf('class="name"')).toBeLessThan(html.indexOf("Trended on 3 days"));
 	});
 
 	it("shows a dash without history, and only explains NEW when a repo is new", () => {
@@ -239,6 +246,7 @@ describe("freshness and fonts", () => {
 			expect(contrast(t("green"), t("mint"))).toBeGreaterThanOrEqual(4.5);
 			expect(contrast(t("blue"), t("track"))).toBeGreaterThanOrEqual(3);
 		}
+		expect(html).toContain(".sort a:focus-visible { position: relative; z-index: 1; outline-color: var(--ink); }");
 		expect(html).toContain("a:focus-visible { outline: 2px solid var(--blue)");
 	});
 });

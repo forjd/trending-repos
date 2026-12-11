@@ -32,6 +32,7 @@ GitHub's own trending page shows only today. This site remembers. Each repo carr
 - About 25 repos per snapshot (whatever github.com/trending lists for the daily range).
 - API enrichment can fail or be rate limited; topics, homepage and id can be missing on any repo. Design must hold up without them.
 - Rendered server-side in a Cloudflare Worker from one template (`src/render.ts`). Client-side JavaScript is allowed where it helps; there is no requirement to stay JS-free. The page's CSP (`src/index.ts`) has no `script-src` today, so adding a script means changing the CSP first.
+- On wider screens the browser requests owner images from avatars.githubusercontent.com. GitHub receives the visitor’s IP address and the site origin.
 - Follows the system light/dark preference today.
 - History starts on 2026-10-05.
 

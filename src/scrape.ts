@@ -6,9 +6,9 @@ const USER_AGENT = "trending-repos (Cloudflare Worker)";
 const TIMEOUT_MS = 10_000;
 // Workers allows 6 open connections at once; more just queue
 const CONCURRENCY = 6;
-// The page shows avatars at 32 CSS pixels; 64 stays sharp on 2x screens.
+// The page shows avatars at 48 CSS pixels; 96 stays sharp on 2x screens.
 // Without a size, GitHub sends about 460 pixels.
-const AVATAR_PX = 64;
+const AVATAR_PX = 96;
 
 // Parses github.com/trending with HTMLRewriter.
 export async function scrapeTrending(): Promise<Repo[]> {

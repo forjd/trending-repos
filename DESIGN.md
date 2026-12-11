@@ -44,7 +44,7 @@ rounded:
 components:
   rank-switch-active:
     backgroundColor: "{colors.blue}"
-    textColor: "{colors.sheet}"
+    textColor: "#ffffff"
   new-tag:
     backgroundColor: "{colors.mint}"
     textColor: "{colors.green}"
@@ -68,7 +68,7 @@ Show repository count, total daily gain and the count of new entries above the c
 
 Use one ordered list within a 1240px page. Align the sticky column headings with rank, repository, days trending and stars today. Separate rows with fine rules. Tint the first row, hovered rows and rows with keyboard focus.
 
-- Use monospaced two-digit ranks and tabular numbers. Each owner avatar sits beside the text. Keep the owner readable if the avatar fails.
+- Use monospaced two-digit ranks and tabular numbers. Each owner avatar sits beside the text. Show the owner’s initial if the avatar is unavailable.
 - Emphasize the repository name within one owner/name link. Follow the description with available language, stars, forks and external homepage. Keep exact counts and topics available to screen readers.
 - Count distinct UTC days since 5 October 2026. Increase weight at four and seven days. Use a mint New badge for first appearances and a dash for missing history.
 - Scale blue bars against the largest gain. Give positive gains an 8% minimum and zero gains no fill. In GitHub order, mark the highest gain with a solid blue chip. Break ties by rank.

@@ -96,6 +96,7 @@ ${repos.length ? `<div class="key">
 </div>` : ""}
 <main>
 	${chart}
+	${repos.length > 1 ? `<p class="bar-note">Bars compare each gain with today’s largest gain.</p>` : ""}
 	${hasHistory ? `<p class="note">We count each day on GitHub Trending once, starting on ${HISTORY_START}.${newCount ? " New marks a repository’s first day on GitHub Trending." : ""}</p>` : ""}
 </main>
 <footer>
@@ -123,19 +124,19 @@ function renderRow(repo: Repo, position: number, isTopGain: boolean, maxGain: nu
 	return `
 		<li class="row${position === 1 ? " one" : ""}${isTopGain && !byStars ? " top" : ""}">
 			<span class="pos">${position}</span>
-			<span class="on">${renderDaysOn(repo)}</span>
-			<span class="avatar" aria-hidden="true"${avatar ? ` style="background-image:url(${esc(avatar)})"` : ""}></span>
+			<span class="avatar" aria-hidden="true"${avatar ? ` style="--photo:url(${esc(avatar)})"` : ""}>${esc(repo.owner.charAt(0))}</span>
 			<div class="body">
 				<a class="name" href="${esc(repo.url)}"><span class="who"><span class="owner">${esc(repo.owner)}</span><span class="sep"> / </span></span><span class="repo">${esc(repo.name)}</span></a>
 				${renderDescription(description, cuts)}
 				<p class="by">
 					${repo.language ? `<span class="lang">${langColor ? `<span class="swatch" style="background:${langColor}"></span>` : ""}${esc(repo.language)}</span>` : ""}
 					<span class="total" title="${formatFull(repo.stars)} stars in total">${STAR}<span aria-hidden="true">${formatCompact(repo.stars)}</span><span class="sr-only">${formatFull(repo.stars)} stars in total</span></span>
-					<span class="forks" title="${formatFull(repo.forks)} forks">${FORK}<span aria-hidden="true">${formatCompact(repo.forks)}</span><span class="sr-only">${formatFull(repo.forks)}</span></span>
+					<span class="forks" title="${formatFull(repo.forks)} forks">${FORK}<span aria-hidden="true">${formatCompact(repo.forks)}</span><span class="sr-only">${formatFull(repo.forks)} forks</span></span>
 					${homepage ? `<span class="site-slot"><a class="site" href="${esc(homepage)}" rel="nofollow ugc noopener">${esc(hostname(homepage))}${ARROW}</a></span>` : ""}
 				</p>
 				${topics.length ? `<p class="topics"><span class="sr-only">Topics: </span>${topics.map((t) => `<span class="t">${esc(t)}</span>`).join(" ")}</p>` : ""}
 			</div>
+			<span class="on">${renderDaysOn(repo)}</span>
 			<p class="gain">
 				<span class="gain-n">+${formatFull(repo.starsToday)}<span class="sr-only"> stars today${isTopGain ? ", the top gain" : ""}</span></span>
 				<span class="bar" aria-hidden="true"><span style="width:${bar}%"></span></span>
@@ -143,8 +144,8 @@ function renderRow(repo: Repo, position: number, isTopGain: boolean, maxGain: nu
 		</li>`;
 }
 
-// GitHub's own mark for a star count, so the total never reads as today's gain
 const FORK = `<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="4" cy="3" r="2"/><circle cx="12" cy="3" r="2"/><circle cx="8" cy="13" r="2"/><path d="M4 5v1q0 2 2 2h4q2 0 2-2V5M8 8v3"/></svg>`;
+// GitHub's own mark for a star count, so the total never reads as today's gain
 const STAR = `<svg class="star" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M8 .9l2.2 4.6 5 .7-3.6 3.5.9 5L8 12.3l-4.5 2.4.9-5L.8 6.2l5-.7z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>`;
 
 // A homepage on github.com or one of its subdomains only leads back to GitHub, so it adds nothing.
@@ -279,6 +280,7 @@ const CSS = `
 ${fontFace("Archivo", "archivo-v25-latin.woff2", "400 800", LATIN)}
 ${fontFace("Archivo", "archivo-v25-latin-ext.woff2", "400 800", LATIN_EXT)}
 :root {
+	color-scheme: light dark;
 	--sheet: #ffffff;
 	--ink: #10131a;
 	--muted: #525969;
@@ -308,7 +310,7 @@ ${fontFace("Archivo", "archivo-v25-latin-ext.woff2", "400 800", LATIN_EXT)}
 body {
 	margin: auto; max-width: 1240px; padding: 40px min(4%, 50px) 32px;
 	background: var(--sheet); color: var(--ink);
-	font: 15px/1.45 Archivo, sans-serif; font-variant-numeric: tabular-nums;
+	font: 15px/1.45 Archivo, "PingFang SC", "Hiragino Sans", "Microsoft YaHei", "Noto Sans SC", sans-serif; font-variant-numeric: tabular-nums;
 }
 h1, p, ol { margin: 0; padding: 0; }
 a { color: inherit; text-decoration: none; }
@@ -338,6 +340,7 @@ body:has(.stale) .when-ago::before { background: #ef952a; }
 .summary .stamp { border: none; padding: 3px 10px; font-size: .9em; }
 .sort { display: flex; background: var(--head); border-radius: 9px; font-weight: 600; }
 .sort a { flex: 1 0 auto; text-align: center; border-radius: inherit; padding: 11px 21px; }
+.sort a:focus-visible { position: relative; z-index: 1; outline-color: var(--ink); }
 .sort [aria-current], .top .gain-n { background: #1046ed; color: white; }
 .heads, .row {
 	display: grid; grid-template-columns: 60px minmax(0,1fr) 15% 22%;
@@ -351,7 +354,10 @@ body:has(.stale) .when-ago::before { background: #ef952a; }
 
 .row:nth-child(-n+9) .pos::before { content: "0" / ""; }
 .avatar, .body { grid-area: repo; }
-.avatar { width: 48px; height: 48px; background: var(--head) center/cover; border-radius: 10px; box-shadow: 0 0 0 1px var(--rule); }
+.avatar { width: 48px; height: 48px; display: grid; place-items: center; position: relative; background: var(--head); font-weight: 700; text-transform: uppercase; border-radius: 10px; box-shadow: 0 0 0 1px var(--rule); }
+@media (min-width: 761px) {
+	.avatar::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--photo, none) center/cover; }
+}
 .body { margin-left: 65px; overflow-wrap: anywhere; }
 .name { font-size: 19px; line-height: 1.2; letter-spacing: -.02em; font-weight: 500; scroll-margin-top: 65px; }
 .repo { font-weight: 800; }
@@ -373,14 +379,21 @@ body:has(.stale) .when-ago::before { background: #ef952a; }
 .bar, .bar span { display: block; height: 8px; border-radius: 6px; }
 .bar { background: var(--track); margin-top: 6px; }
 .bar span { background: var(--blue); }
-.note, footer { font-size: 13px; margin-top: 20px; }
+.bar-note, .note, footer { color: var(--muted); font-size: 13px; margin-top: 20px; }
+.bar-note + .note { margin-top: 3px; }
 footer { align-items: baseline; flex-wrap: wrap; }
 footer a { color: var(--ink); font-weight: 600; }
 .foot-links { display: flex; flex-wrap: wrap; gap: 14px; }
+@media (forced-colors: active) {
+	.sort [aria-current] { text-decoration: underline double; }
+	.bar span { background: CanvasText; forced-color-adjust: none; }
+}
 @media (max-width: 1000px) {
 	.heads, .row { grid-template-columns: 44px minmax(0,1fr) 115px 17%; padding-inline: 10px; }
 	.d-long { display: none; }
 	.d-mid { display: inline; }
+	.topics { position: static; width: auto; height: auto; clip-path: none; font-size: 12px; color: var(--muted); margin-top: 4px; }
+	.t + .t::before { content: "· "; }
 	.summary { font-size: 16px; gap: 12px; }
 	.sort a { padding-inline: 14px; }
 	.avatar { width: 36px; height: 36px; }
@@ -403,7 +416,9 @@ footer a { color: var(--ink); font-weight: 600; }
 	.row { grid-template-areas: "rank repo stars" "rank repo days"; align-items: start; row-gap: 6px; grid-template-rows: auto 1fr; }
 	.body { margin: 0; }
 	.pos { font-size: 14px; padding-top: 2px; }
-	.name { font-size: 17px; }
+	.name { display: inline-block; font-size: 17px; padding-block: 5px; margin-block: -5px; }
+	.site { min-height: 32px; }
+	.repo { text-decoration: underline; text-underline-offset: 3px; }
 	.owner { font-size: 14px; }
 	.desc { font-size: 14px; }
 	.d-short { display: inline; }
