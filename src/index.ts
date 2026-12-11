@@ -10,7 +10,7 @@ import type { Snapshot } from "./types";
 const SECURITY_HEADERS = {
 	"content-security-policy":
 		"default-src 'none'; style-src 'unsafe-inline'; font-src 'self'; " +
-		"img-src data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+		"img-src data: https://avatars.githubusercontent.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
 	"x-content-type-options": "nosniff",
 	"referrer-policy": "strict-origin-when-cross-origin",
 };

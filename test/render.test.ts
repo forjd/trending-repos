@@ -61,6 +61,7 @@ describe("renderPage", () => {
 	it("gives screen readers the exact counts and the owner in the repo link", () => {
 		const html = page(repo({ owner: "acme", name: "awesome" }));
 		expect(html).toContain(`<span class="sr-only">12,345 stars in total</span>`);
+		expect(html).toContain(`<span class="sr-only">6 forks</span>`);
 		expect(html).toContain(
 			`<a class="name" href="https://github.com/o/r"><span class="who"><span class="owner">acme</span><span class="sep"> / </span></span><span class="repo">awesome</span></a>`,
 		);
@@ -106,58 +107,52 @@ describe("days on", () => {
 		expect(html).not.toContain("Trended on 4 days");
 	});
 
-	it("caps the stamp delay so late rows don't wait long", () => {
-		const repos = Array.from({ length: 30 }, (_, i) => repo({ name: `r${i}`, isNew: i === 29 }));
-		expect(page(...repos)).toContain("animation-delay:1000ms");
+	it("accepts only GitHub avatar paths and safe query parameters", () => {
+		const url = "https://avatars.githubusercontent.com/u/123?v=4&s=64";
+		expect(page(repo({ avatarUrl: url }))).toContain("--photo:url(https://avatars.githubusercontent.com/u/123?");
+		expect(page(repo({ avatarUrl: url }))).toMatch(/class="avatar"[^>]+><\/span>/);
+		for (const avatarUrl of ["", "https://example.org/u/123", url + ");color:red"]) {
+			expect(page(repo({ avatarUrl }))).not.toContain("--photo:url(");
+		}
+	});
+
+	it("keeps an owner initial when the scraper has no enriched avatar", () => {
+		const html = page(repo({ owner: "acme", avatarUrl: "https://github.com/acme.png?size=96", daysTrending: 3 }));
+		expect(html).toContain('<span class="avatar" aria-hidden="true">a</span>');
+		expect(html.indexOf('class="name"')).toBeLessThan(html.indexOf("Trended on 3 days"));
 	});
 
 	it("shows a dash without history, and only explains NEW when a repo is new", () => {
 		const none = page(repo(), repo({ name: "s" }));
 		expect(count(none, "No history yet")).toBe(2);
-		expect(none).not.toContain(`class="stamp stamp-key"`);
-		// No history at all (D1 failed), so there are no day counts to explain
-		expect(none).not.toContain(`class="key-days"`);
+		expect(none).not.toContain(`class="stamp"`);
+		expect(none).not.toContain(`class="note"`);
 
-		expect(page(repo({ daysTrending: 1 }))).not.toContain("first day on GitHub trending");
-		expect(page(repo({ isNew: true, daysTrending: 1 }))).toContain("first day on GitHub trending");
+		expect(page(repo({ daysTrending: 1 }))).not.toContain("first day on GitHub Trending");
+		expect(page(repo({ isNew: true, daysTrending: 1 }))).toContain("first day on GitHub Trending");
 	});
 
-	it("boxes runs of 4 days or more, and prints runs of 7 or more larger", () => {
-		// The row's own cell, up to its screen-reader text, so the legend sample can't satisfy the check
-		const cell = (days: number) => page(repo({ daysTrending: days })).match(/<span class="on">([\s\S]*?)<\/span>\s*<div class="body">/)?.[1] ?? "";
+	it("emphasizes counts at four and seven days", () => {
+		const cell = (days: number) => page(repo({ daysTrending: days }));
 		expect(cell(3)).toContain(`<span class="plain"><span class="on-n">3</span>`);
 		expect(cell(4)).toContain(`<span class="run"><span class="on-n mid">4</span>`);
 		expect(cell(6)).toContain(`<span class="run"><span class="on-n mid">6</span>`);
 		expect(cell(7)).toContain(`<span class="run"><span class="on-n long">7</span>`);
 	});
 
-	it("shows a boxed legend sample that matches the rule it explains", () => {
-		const short = page(repo({ daysTrending: 2 }));
-		expect(short).toMatch(/class="key-days"[^>]*><span class="run"><span class="on-n mid">4<\/span>[\s\S]*?boxed from 4 days/);
-		expect(page(repo({ daysTrending: 9 }))).toMatch(/class="key-days"[^>]*><span class="run"><span class="on-n mid">9<\/span>/);
+	it("explains the history window when day counts are available", () => {
+		expect(page(repo({ daysTrending: 2 }))).toContain("We count each day on GitHub Trending once, starting on 5\u00a0Oct\u00a02026");
 	});
 });
 
 describe("chart layout", () => {
 	const names = (n: number) => Array.from({ length: n }, (_, i) => repo({ name: `r${i + 1}`, starsToday: 10 }));
 
-	it("splits the chart into two numbered columns", () => {
+	it("keeps all positions in one ordered list", () => {
 		const html = page(...names(5));
-		expect(html).toContain(`aria-label="Positions 1 to 3"`);
-		expect(html).toContain(`aria-label="Positions 4 to 5"`);
-		expect(html).toContain(`start="1"`);
-		expect(html).toContain(`start="4"`);
+		expect(count(html, '<ol class="rows"')).toBe(1);
 		const positions = [...html.matchAll(/<span class="pos">(\d+)<\/span>/g)].map((m) => Number(m[1]));
 		expect(positions).toEqual([1, 2, 3, 4, 5]);
-	});
-
-	it("prints one column for one repo and one row each for two", () => {
-		const one = page(...names(1));
-		expect(count(one, `<section class="col"`)).toBe(1);
-		expect(one).toContain(`aria-label="Positions 1 to 1"`);
-		const two = page(...names(2));
-		expect(count(two, `<section class="col"`)).toBe(2);
-		expect(two).toContain(`aria-label="Positions 2 to 2"`);
 	});
 
 	it("marks only the No. 1 row", () => {
@@ -208,17 +203,19 @@ describe("chart layout", () => {
 		const stars = page(repo({ name: "a", starsToday: 50 }), repo({ name: "b", starsToday: 200 }));
 		expect(count(stars, ", the top gain")).toBe(1);
 		expect(stars).toMatch(/\+200<span class="sr-only"> stars today, the top gain<\/span>/);
-		expect(stars).toContain(`<span class="key-rank">Ranked by stars today.</span>`);
+		expect(stars).toContain(`<p class="sr-only">Ranked by stars today.</p>`);
 		const github = githubOrder(repo({ name: "a", starsToday: 50 }), repo({ name: "b", starsToday: 200 }));
 		expect(github).toMatch(/\+200<span class="sr-only"> stars today, the top gain<\/span>/);
-		expect(github).toContain(`<span class="key-rank">Ranked in GitHub's own trending order, not by stars today.</span>`);
+		expect(github).toContain(`<p class="sr-only">Ranked in GitHub's own trending order, not by stars today.</p>`);
 	});
 
 	it("sums the key's totals and counts new repos", () => {
 		const html = page(repo({ starsToday: 1000, isNew: true }), repo({ name: "s", starsToday: 234 }));
-		expect(html).toContain("<strong>2</strong> repos gained <strong>1,234</strong> stars today, <strong>1</strong> of them new");
-		expect(page(repo())).not.toContain("of them new");
-		expect(page(repo())).toContain("<strong>1</strong> repo gained");
+		expect(html).toContain("<span>2 repos</span>");
+		expect(html).toContain("<span>+1,234 stars today</span>");
+		expect(html).toContain('<span class="stamp">1 new</span>');
+		expect(page(repo())).not.toContain('class="stamp"');
+		expect(page(repo())).toContain("<span>1 repo</span>");
 	});
 });
 
@@ -232,82 +229,26 @@ describe("freshness and fonts", () => {
 	it("loads fonts from this site only", () => {
 		const html = renderPage(null);
 		expect(html).toContain("url(/fonts/archivo-v25-latin.woff2)");
-		expect(html).toContain("url(/fonts/big-shoulders-display-v24-latin.woff2)");
+		expect(html).toContain("url(/fonts/archivo-v25-latin-ext.woff2)");
 		expect(html).not.toMatch(/fonts\.(googleapis|gstatic)\.com/);
 	});
 
-	it("tints the browser chrome with each scheme's yellow", () => {
-		const html = renderPage(null);
-		const yellows = [...html.matchAll(/--yellow: (#[0-9a-f]{6});/g)].map((m) => m[1]);
-		// Light first, then the deeper yellow the dark sheet uses
-		expect(yellows).toHaveLength(2);
-		expect(yellows[1]).not.toBe(yellows[0]);
-		expect(html).toContain(`<meta name="theme-color" content="${yellows[0]}" media="(prefers-color-scheme: light)">`);
-		expect(html).toContain(`<meta name="theme-color" content="${yellows[1]}" media="(prefers-color-scheme: dark)">`);
-	});
-
-	it("keeps ink on both yellows, and both inks on their sheets, at 7:1 or more", () => {
+	it("matches browser chrome to each theme and keeps text and bars legible", () => {
 		const html = renderPage(null);
 		const tokens = (css: string) => (name: string) => css.match(new RegExp(`--${name}: (#[0-9a-f]{3}(?:[0-9a-f]{3})?);`))?.[1] ?? "";
 		const light = tokens(html.match(/:root \{([^}]+)\}/)?.[1] ?? "");
 		const dark = tokens(html.match(/prefers-color-scheme: dark\) \{\s*:root \{([^}]+)\}/)?.[1] ?? "");
-		// The masthead prints black on yellow in both schemes
-		expect(contrast(light("yellow"), light("black"))).toBeGreaterThanOrEqual(7);
-		expect(contrast(dark("yellow"), light("black"))).toBeGreaterThanOrEqual(7);
-		// Light --pos is var(--ink), so it falls back to ink
-		for (const t of [light, dark]) {
-			for (const fg of ["ink", "muted", "desc", "pos"]) expect(contrast(t("sheet"), t(fg) || t("ink"))).toBeGreaterThanOrEqual(7);
+		for (const [scheme, t] of [["light", light], ["dark", dark]] as const) {
+			expect(html).toContain(`<meta name="theme-color" content="${t("sheet")}" media="(prefers-color-scheme: ${scheme})">`);
+			for (const bg of ["sheet", "wash", "head"]) {
+				expect(contrast(t(bg), t("ink"))).toBeGreaterThanOrEqual(7);
+				for (const fg of ["muted", "blue"]) expect(contrast(t(bg), t(fg))).toBeGreaterThanOrEqual(4.5);
+			}
+			expect(contrast(t("green"), t("mint"))).toBeGreaterThanOrEqual(4.5);
+			expect(contrast(t("blue"), t("track"))).toBeGreaterThanOrEqual(3);
 		}
-		// Gain bars sit on a 12% ink track: they keep 3:1 against it on both sheets.
-		// The dark sheet prints them in its yellow; the light sheet needs a deep gold
-		const hex6 = (c: string) => (c.length === 4 ? `#${[...c.slice(1)].map((d) => d + d).join("")}` : c);
-		const mix = (a: string, b: string, p: number) =>
-			`#${[1, 3, 5].map((i) => Math.round(parseInt(hex6(a).slice(i, i + 2), 16) * p + parseInt(hex6(b).slice(i, i + 2), 16) * (1 - p)).toString(16).padStart(2, "0")).join("")}`;
-		expect(html).toContain("--bar: var(--yellow);");
-		expect(contrast(light("bar"), mix(light("ink"), light("sheet"), 0.12))).toBeGreaterThanOrEqual(3);
-		// The track is see-through, so a hovered row's wash shows through it
-		expect(contrast(light("bar"), mix(light("ink"), light("hover"), 0.12))).toBeGreaterThanOrEqual(3);
-		expect(contrast(dark("yellow"), mix(dark("ink"), dark("hover"), 0.12))).toBeGreaterThanOrEqual(3);
-		expect(contrast(dark("yellow"), mix(dark("ink"), dark("sheet"), 0.12))).toBeGreaterThanOrEqual(3);
-		expect(html).toContain(".bar span { background: var(--bar); }");
-		// The NEW tag prints black on pink in both schemes
-		expect(html).toMatch(/\.stamp \{[^}]*background: var\(--pink\);\s*color: var\(--black\);/);
-		expect(contrast(light("pink"), light("black"))).toBeGreaterThanOrEqual(4.5);
-		expect(contrast(dark("pink"), light("black"))).toBeGreaterThanOrEqual(4.5);
-		// The tag's own edge is its fill against the sheet
-		for (const t of [light, dark]) expect(contrast(t("pink"), t("sheet"))).toBeGreaterThanOrEqual(3);
-		// On the yellow band the gold bar and the pink tag barely separate, so the band prints the bar black
-		// and gives the tag a black edge
-		expect(contrast(light("pink"), light("yellow"))).toBeLessThan(3);
-		expect(html).toContain(".one .bar span { background: var(--black); }");
-		expect(html).toContain(".row.one .stamp { box-shadow: inset 0 0 0 1.5px var(--black); }");
-		// The No. 1 band is yellow, with black type and a deep gold for its grey text
-		const band = html.match(/\.row\.one, \.row\.one:hover \{([^}]+)\}/)?.[1] ?? "";
-		expect(band).toContain("--ink: var(--black);");
-		// A boxed run and the top-gain chip print --sheet on --ink, so inside the band they must be yellow on black
-		expect(band).toContain("--sheet: var(--yellow);");
-		expect(band).toContain("background: var(--yellow);");
-		for (const name of ["muted", "desc"]) {
-			const grey = band.match(new RegExp(`--${name}: (#[0-9a-f]{6});`))?.[1] ?? "";
-			expect(grey, `band --${name}`).toMatch(/^#/);
-			for (const yellow of [light("yellow"), dark("yellow")]) expect(contrast(yellow, grey)).toBeGreaterThanOrEqual(7);
-		}
-	});
-
-	it("keeps pink for NEW only", () => {
-		const html = renderPage(null);
-		// Pink is the second spot colour: the NEW tag is the only rule that uses it
-		expect(html.match(/var\(--pink\)/g) ?? []).toHaveLength(1);
-	});
-});
-
-describe("focus and selection", () => {
-	it("keeps the switch's focus ring and the masthead's selection visible", () => {
-		const html = renderPage(null);
-		// The current option prints sheet-coloured text, so its ring is ink, not currentColor
-		expect(html).toContain(".sort a:focus-visible { position: relative; z-index: 1; outline: 2px solid var(--ink); outline-offset: 2px; }");
-		// Yellow selection on the yellow masthead would not show
-		expect(html).toContain(".mast::selection, .mast ::selection { background: var(--black); color: var(--yellow); }");
+		expect(html).toContain(".sort a:focus-visible { position: relative; z-index: 1; outline-color: var(--ink); }");
+		expect(html).toContain("a:focus-visible { outline: 2px solid var(--blue)");
 	});
 });
 

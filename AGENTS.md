@@ -24,6 +24,7 @@ GET /fonts/*       → static assets from public/, served before the Worker runs
 ```
 
 Page loads read only KV. D1 is written and queried only during a scrape.
+The CSP permits remote images only from avatars.githubusercontent.com. Wider layouts show owner avatars from that host.
 
 If D1 fails, the scrape is still published without badges. `/__refresh` then returns `"history": "failed: ..."`, and the cron run fails after it publishes.
 
@@ -35,7 +36,7 @@ If D1 fails, the scrape is still published without badges. `/__refresh` then ret
 | `src/refresh.ts` | `refresh()`: scrape, enrich, save history, publish to KV |
 | `src/scrape.ts` | Trending page parser and GitHub API enrichment |
 | `src/history.ts` | D1 writes and badge stats (days trending, first seen) |
-| `src/render.ts` | The page: HTML and CSS in one template, no client JS, styled as a printed singles chart. Shows a notice when data is over 12 hours old |
+| `src/render.ts` | The page: HTML and CSS in one template, no client JS, styled as a responsive leaderboard. Shows a notice when data is over 12 hours old |
 | `PRODUCT.md` | Product context: users, purpose, constraints |
 | `DESIGN.md`, `.impeccable/design.json` | The page's design system: tokens, type, layout rules and recorded adaptations. Read before changing `render.ts` |
 | `.impeccable/surfaces/` | The page's design brief and direction contract |
@@ -104,7 +105,7 @@ A past row is the same repo if its `repo_id` (GitHub's numeric id, so it survive
 Badges are computed at scrape time and stored on each `Repo` in the snapshot:
 
 - `isNew`: first seen today (UTC), and only when a scrape was saved yesterday. Otherwise every repo would be "new" on the first day of history, or after a gap.
-- `daysTrending`: distinct UTC days seen, not necessarily in a row. The page shows it in the "Days on" column (screen readers hear "Trended on N days"), boxes runs of 4 days or more, and prints runs of 7 or more larger.
+- `daysTrending`: distinct UTC days seen, not necessarily in a row. The page shows it in the "Days trending" column (screen readers hear "Trended on N days") and increases the font weight at 4 and 7 days.
 
 ## Gotchas
 
@@ -122,4 +123,4 @@ Badges are computed at scrape time and stored on each `Repo` in the snapshot:
 - **Killing dev servers:** `pkill -f wrangler` also matches the shell running it if the command line contains "wrangler". Use `pkill -x workerd` or stop the background task.
 - **To preview on the VM**, use Tailscale Serve (`tailscale serve --bg --https=8787 http://127.0.0.1:8787`), not localhost links. Turn it off afterwards.
 
-_Last updated: 2026-11-04_
+_Last updated: 2026-12-11_

@@ -41,8 +41,8 @@ describe("routes", () => {
 		const res = await get("/");
 		expect(res.headers.get("content-security-policy")).toContain("default-src 'none'");
 		expect(res.headers.get("content-security-policy")).toContain("font-src 'self'");
-		// The page loads no remote images
-		expect(res.headers.get("content-security-policy")).toContain("img-src data:;");
+		// Only GitHub’s avatar host can supply remote images
+		expect(res.headers.get("content-security-policy")).toContain("img-src data: https://avatars.githubusercontent.com;");
 		expect(await res.text()).not.toContain("fonts.googleapis.com");
 		expect(res.headers.get("x-content-type-options")).toBe("nosniff");
 		expect(res.headers.get("cache-control")).toBe("public, max-age=60");
